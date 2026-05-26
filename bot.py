@@ -184,8 +184,83 @@ def is_new_day(state):
 # ======================
 # MAIN LOOP
 # ======================
+def health_check():
+    log.info("═══════════════════════════════════")
+    log.info("       BOT HEALTH CHECK")
+    log.info("═══════════════════════════════════")
+
+    ok = True
+
+    log.info("Time zone: Asia/Manila (UTC+8)")
+    log.info("Current PH time: %s", now_ph().strftime("%Y-%m-%d %H:%M:%S"))
+    log.info("Next send hour: %02d:00 PH", SEND_HOUR)
+
+    if SUPABASE_URL and SUPABASE_SERVICE_KEY:
+        log.info("Supabase URL: %s", SUPABASE_URL)
+        log.info("Supabase key: %s...%s", SUPABASE_SERVICE_KEY[:8], SUPABASE_SERVICE_KEY[-4:])
+        try:
+            r = requests.get(
+                f"{SUPABASE_URL}/rest/v1/",
+                headers=HEADERS,
+                timeout=10
+            )
+            if r.status_code in (200, 401, 406):
+                log.info("Supabase connectivity: OK (%s)", r.status_code)
+            else:
+                log.warning("Supabase connectivity: unexpected status %s", r.status_code)
+        except Exception as e:
+            log.error("Supabase connectivity: FAILED — %s", e)
+            ok = False
+    else:
+        log.error("Supabase config: MISSING — set SUPABASE_URL and SUPABASE_SERVICE_KEY")
+        ok = False
+
+    if TELEGRAM_BOT_TOKEN:
+        log.info("Telegram token: %s...%s", TELEGRAM_BOT_TOKEN[:8], TELEGRAM_BOT_TOKEN[-4:])
+        try:
+            r = requests.get(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getMe",
+                timeout=10
+            )
+            if r.ok:
+                bot_name = r.json()["result"]["username"]
+                log.info("Telegram bot: OK (@%s)", bot_name)
+            else:
+                log.error("Telegram bot: INVALID TOKEN (%s)", r.status_code)
+                ok = False
+        except Exception as e:
+            log.error("Telegram API: FAILED — %s", e)
+            ok = False
+    else:
+        log.error("Telegram token: MISSING")
+        ok = False
+
+    if TELEGRAM_CHAT_ID:
+        log.info("Telegram chat ID: %s", TELEGRAM_CHAT_ID)
+    else:
+        log.error("Telegram chat ID: MISSING")
+        ok = False
+
+    log.info("Poll interval: %ds", POLL_INTERVAL)
+    log.info("Max devices per key: %d", MAX_DEVICES)
+    log.info("State file: %s", STATE_FILE)
+
+    state = load_state()
+    if state.get("key"):
+        log.info("Existing key found: %s", state["key"])
+        log.info("Key created at: %s", state.get("created_at", "N/A"))
+        log.info("Last device count: %d", state.get("last_count", 0))
+    else:
+        log.info("No existing key — will generate at next send hour")
+
+    log.info("═══════════════════════════════════")
+
+    if not ok:
+        log.warning("Some checks failed — bot will continue but may not work fully")
+
+
 def main():
-    log.info("Bot started (PH 6AM scheduler)")
+    health_check()
 
     state = load_state()
     last_count = state.get("last_count", -1)
