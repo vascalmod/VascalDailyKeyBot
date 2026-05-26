@@ -16,7 +16,7 @@ load_dotenv()
 # ======================
 PH_TZ = ZoneInfo("Asia/Manila")
 POLL_INTERVAL = 30
-SEND_HOUR = 0  # 12AM PH TIME (midnight)
+SEND_HOUR = 6  # 6AM PH TIME
 MAX_DEVICES = 50
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
@@ -185,7 +185,7 @@ def is_new_day(state):
 # MAIN LOOP
 # ======================
 def main():
-    log.info("Bot started (PH midnight scheduler)")
+    log.info("Bot started (PH 6AM scheduler)")
 
     state = load_state()
     last_count = state.get("last_count", -1)
@@ -215,7 +215,7 @@ def main():
                 save_state(state)
                 last_count = 0
 
-                log.info("New key generated at midnight PH")
+                log.info("New key generated at 6AM PH")
 
         # ======================
         # UPDATE DEVICE COUNT ONLY
