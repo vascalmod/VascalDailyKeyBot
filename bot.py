@@ -3,10 +3,12 @@ import json
 import secrets
 import logging
 import time
+import threading
 import requests
 
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -184,6 +186,27 @@ def is_new_day(state):
 # ======================
 # MAIN LOOP
 # ======================
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def do_HEAD(self):
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, format, *args):
+        pass
+
+
+def start_http_server():
+    port = int(os.getenv("PORT", "8080"))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    log.info("Health server listening on port %d", port)
+    server.serve_forever()
+
+
 def health_check():
     log.info("═══════════════════════════════════")
     log.info("       BOT HEALTH CHECK")
@@ -260,6 +283,8 @@ def health_check():
 
 
 def main():
+    threading.Thread(target=start_http_server, daemon=True).start()
+
     health_check()
 
     state = load_state()
