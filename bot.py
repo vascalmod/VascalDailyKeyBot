@@ -16,7 +16,7 @@ load_dotenv()
 # ======================
 PH_TZ = ZoneInfo("Asia/Manila")
 POLL_INTERVAL = 30
-SEND_HOUR = 6  # 6AM PH TIME
+SEND_HOUR = 0  # 12AM PH TIME (midnight)
 MAX_DEVICES = 50
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
@@ -173,9 +173,8 @@ def edit_devices(message_id, state, used):
 # ======================
 # LOGIC
 # ======================
-def is_6am():
-    t = now_ph()
-    return t.hour == SEND_HOUR
+def is_send_hour():
+    return now_ph().hour == SEND_HOUR
 
 
 def is_new_day(state):
@@ -186,7 +185,7 @@ def is_new_day(state):
 # MAIN LOOP
 # ======================
 def main():
-    log.info("Bot started (PH 6AM scheduler)")
+    log.info("Bot started (PH midnight scheduler)")
 
     state = load_state()
     last_count = state.get("last_count", -1)
@@ -194,10 +193,7 @@ def main():
     while True:
         now = now_ph()
 
-        # ======================
-        # GENERATE KEY AT 6AM
-        # ======================
-        if is_6am() and is_new_day(state):
+        if is_send_hour() and is_new_day(state):
 
             key = generate_key()
             created_at = now  # LOCKED TIME
@@ -219,7 +215,7 @@ def main():
                 save_state(state)
                 last_count = 0
 
-                log.info("New key generated at 6AM PH")
+                log.info("New key generated at midnight PH")
 
         # ======================
         # UPDATE DEVICE COUNT ONLY
