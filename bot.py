@@ -19,7 +19,7 @@ load_dotenv()
 PH_TZ = ZoneInfo("Asia/Manila")
 POLL_INTERVAL = 30
 SEND_HOUR = 6  # 6AM PH TIME
-MAX_DEVICES = 50
+MAX_DEVICES = 10
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
